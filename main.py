@@ -10,8 +10,8 @@ from sklearn.metrics import accuracy_score, confusion_matrix
 import joblib
 
 digits = load_digits()
-img = digits.images[0]
-print('Форма:', img.shape, 'метка:', digits.target[0])
+img = digits.images[8]
+print('Форма:', img.shape, 'метка:', digits.target[8])
 print(img)
 print('Число признаков:', img.ravel().size)
 
@@ -26,8 +26,9 @@ for ax, a, title in zip(axes, [img,blur], ['Original','Blur']):
     ax.imshow(a, cmap='gray', vmin=0, vmax=16)
     ax.set_title(title)
     ax.axis('off')
-fig.savefig('pixels.png', dpi=150)
+fig.savefig('pixels_8.png', dpi=150)
 plt.close(fig)
+
 
 # Шаг 3. Обучите и проверьте распознаватель
 X_train, X_test, y_train, y_test = train_test_split(
@@ -50,3 +51,40 @@ if len(wrong):
     plt.axis('off')
     plt.savefig('mistake.png', dpi=150)
     plt.close()
+
+#Задание 2.
+true_label = digits.target[0]   # или target[8], если делаете на новой цифре
+p_orig = model.predict((img/16).reshape(1, -1))[0]
+p_blur = model.predict((blur/16).reshape(1, -1))[0]
+print('Настоящая метка:', true_label)
+print('Прогноз по исходной:', p_orig)
+print('Прогноз по сглаженной:', p_blur)
+
+#Задание 3.
+pred = model.predict(X_test)
+wrong = np.where(pred != y_test)[0]
+
+fig, axes = plt.subplots(2, 2, figsize=(5, 5))
+for k, idx in enumerate(wrong[:4]):
+    ax = axes.ravel()[k]
+    ax.imshow(X_test[idx].reshape(8, 8), cmap='gray', vmin=0, vmax=1)
+    ax.set_title(f'Настоящая: {y_test[idx]}\nПредсказана: {pred[idx]}')
+    ax.axis('off')
+while k < 3:                      # если ошибок меньше 4 — гасим лишние панели
+    axes.ravel()[k].axis('off')
+    k += 1
+plt.tight_layout()
+plt.savefig('errors.png', dpi=120)
+plt.close()
+
+#Многократное сглаживание одной картикнки.
+cur = digits.images[0].copy()
+for n in range(1, 11):
+    tmp = cur.copy()
+    for i in range(1, 7):
+        for j in range(1, 7):
+            tmp[i, j] = cur[i-1:i+2, j-1:j+2].mean()
+    cur = tmp
+    p = model.predict((cur/16).reshape(1, -1))[0]
+    print(f'Сглаживание #{n}: прогноз = {p}',
+          'ОШИБКА!' if p != digits.target[0] else '(верно)')
